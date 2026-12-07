@@ -12,7 +12,7 @@ import joblib
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from features import FEATURE_NAMES, extract_features
+from features import FEATURE_NAMES, HOST_FEATURE_NAMES, extract_features
 
 MAX_URL_LENGTH = 2048
 state: dict = {}
@@ -28,14 +28,18 @@ def load_model() -> dict:
     else:
         path = os.environ.get("MODEL_PATH", "model/model.joblib")
     bundle = joblib.load(path)
-    if bundle["feature_names"] != FEATURE_NAMES:
-        raise RuntimeError("The model was trained with different features than features.py")
+    unknown = set(bundle["feature_names"]) - set(FEATURE_NAMES) - set(HOST_FEATURE_NAMES)
+    if unknown:
+        raise RuntimeError(f"The model uses features that features.py does not know: {unknown}")
     return bundle
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    state["model"] = load_model()["model"]
+    bundle = load_model()
+    state["model"] = bundle["model"]
+    state["feature_names"] = bundle["feature_names"]
+    state["model_name"] = bundle.get("name", "unknown")
     yield
 
 
@@ -54,14 +58,15 @@ class Prediction(BaseModel):
 
 
 def predict(url: str) -> Prediction:
-    proba = float(state["model"].predict_proba([extract_features(url)])[0, 1])
+    features = extract_features(url, state["feature_names"])
+    proba = float(state["model"].predict_proba([features])[0, 1])
     return Prediction(url=url, verdict="phishing" if proba >= 0.5 else "legitimate",
                       phishing_probability=round(proba, 4))
 
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model_loaded": "model" in state}
+    return {"status": "ok", "model_loaded": "model" in state, "model": state.get("model_name")}
 
 
 @app.post("/predict", response_model=Prediction)

@@ -26,6 +26,16 @@ FEATURE_NAMES = [
     "num_query_params", "num_suspicious_words", "host_entropy",
 ]
 
+# Features that only look at the host name. In the PhiUSIIL dataset, every
+# legitimate URL is a bare domain over HTTPS, so features of the scheme and
+# the path mostly learn that artefact. The host-only model ignores them.
+HOST_FEATURE_NAMES = [
+    "host_length", "host_num_dots", "host_num_hyphens", "host_num_digits",
+    "host_digit_ratio", "num_subdomains", "tld_length", "has_ip_host",
+    "has_port", "has_punycode", "is_shortener", "host_suspicious_words",
+    "host_entropy",
+]
+
 
 def _entropy(text: str) -> float:
     """Shannon entropy in bits per character (random-looking hosts score high)."""
@@ -43,8 +53,8 @@ def _is_ip(host: str) -> bool:
         return False
 
 
-def extract_features(url: str) -> list[float]:
-    """Return the features of FEATURE_NAMES, in the same order."""
+def extract_features(url: str, names: list[str] = FEATURE_NAMES) -> list[float]:
+    """Return the requested features (FEATURE_NAMES by default), in that order."""
     url = url.strip()
     # urlsplit only finds the host when a scheme is present.
     parsed = urlsplit(url if "://" in url else "http://" + url)
@@ -81,5 +91,10 @@ def extract_features(url: str) -> list[float]:
         "num_query_params": len([p for p in parsed.query.split("&") if p]),
         "num_suspicious_words": sum(word in lower for word in SUSPICIOUS_WORDS),
         "host_entropy": _entropy(host),
+        "host_num_dots": host.count("."),
+        "host_num_hyphens": host.count("-"),
+        "host_num_digits": sum(ch.isdigit() for ch in host),
+        "host_digit_ratio": sum(ch.isdigit() for ch in host) / max(len(host), 1),
+        "host_suspicious_words": sum(word in host for word in SUSPICIOUS_WORDS),
     }
-    return [float(values[name]) for name in FEATURE_NAMES]
+    return [float(values[name]) for name in names]
