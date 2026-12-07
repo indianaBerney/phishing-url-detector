@@ -1,0 +1,11 @@
+.git/
+.gitignore
+model/
+*.csv
+tests/
+__pycache__/
+.venv/
+.pytest_cache/
+train.py
+requirements-train.txt
+README.md
