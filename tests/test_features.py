@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from features import FEATURE_NAMES, extract_features  # noqa: E402
+from features import FEATURE_NAMES, HOST_FEATURE_NAMES, extract_features  # noqa: E402
 
 
 def feat(url: str) -> dict:
@@ -45,3 +45,10 @@ def test_at_sign_punycode_and_shortener():
 
 def test_malformed_port_does_not_crash():
     assert feat("http://example.com:99999999/")["has_port"] == 1
+
+
+def test_host_features_ignore_scheme_and_path():
+    a = extract_features("https://www.example.com", HOST_FEATURE_NAMES)
+    b = extract_features("http://www.example.com/a/b/login?x=1", HOST_FEATURE_NAMES)
+    assert a == b
+    assert len(a) == len(HOST_FEATURE_NAMES)
