@@ -52,3 +52,8 @@ def test_host_features_ignore_scheme_and_path():
     b = extract_features("http://www.example.com/a/b/login?x=1", HOST_FEATURE_NAMES)
     assert a == b
     assert len(a) == len(HOST_FEATURE_NAMES)
+
+
+def test_domain_features_ignore_www():
+    assert extract_features("https://www.example.com", HOST_FEATURE_NAMES) == \
+        extract_features("https://example.com", HOST_FEATURE_NAMES)
