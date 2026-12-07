@@ -26,14 +26,15 @@ FEATURE_NAMES = [
     "num_query_params", "num_suspicious_words", "host_entropy",
 ]
 
-# Features that only look at the host name. In the PhiUSIIL dataset, every
-# legitimate URL is a bare domain over HTTPS, so features of the scheme and
-# the path mostly learn that artefact. The host-only model ignores them.
+# Features that only look at the host name, without a leading "www.".
+# In the PhiUSIIL dataset, legitimate URLs are bare domains over HTTPS, almost
+# always starting with "www.", so the scheme, the path and the "www." mostly
+# teach the model that artefact. The domain-only model ignores all three.
 HOST_FEATURE_NAMES = [
-    "host_length", "host_num_dots", "host_num_hyphens", "host_num_digits",
-    "host_digit_ratio", "num_subdomains", "tld_length", "has_ip_host",
-    "has_port", "has_punycode", "is_shortener", "host_suspicious_words",
-    "host_entropy",
+    "domain_length", "domain_num_dots", "domain_num_hyphens", "domain_num_digits",
+    "domain_digit_ratio", "domain_num_subdomains", "tld_length", "has_ip_host",
+    "has_port", "has_punycode", "is_shortener", "domain_suspicious_words",
+    "domain_entropy",
 ]
 
 
@@ -62,6 +63,7 @@ def extract_features(url: str, names: list[str] = FEATURE_NAMES) -> list[float]:
     lower = url.lower()
     labels = [p for p in host.split(".") if p]
     is_ip = _is_ip(host)
+    domain = host.removeprefix("www.")
 
     try:
         has_port = parsed.port is not None
@@ -91,10 +93,13 @@ def extract_features(url: str, names: list[str] = FEATURE_NAMES) -> list[float]:
         "num_query_params": len([p for p in parsed.query.split("&") if p]),
         "num_suspicious_words": sum(word in lower for word in SUSPICIOUS_WORDS),
         "host_entropy": _entropy(host),
-        "host_num_dots": host.count("."),
-        "host_num_hyphens": host.count("-"),
-        "host_num_digits": sum(ch.isdigit() for ch in host),
-        "host_digit_ratio": sum(ch.isdigit() for ch in host) / max(len(host), 1),
-        "host_suspicious_words": sum(word in host for word in SUSPICIOUS_WORDS),
+        "domain_length": len(domain),
+        "domain_num_dots": domain.count("."),
+        "domain_num_hyphens": domain.count("-"),
+        "domain_num_digits": sum(ch.isdigit() for ch in domain),
+        "domain_digit_ratio": sum(ch.isdigit() for ch in domain) / max(len(domain), 1),
+        "domain_num_subdomains": 0 if is_ip else max(domain.count(".") - 1, 0),
+        "domain_suspicious_words": sum(word in domain for word in SUSPICIOUS_WORDS),
+        "domain_entropy": _entropy(domain),
     }
     return [float(values[name]) for name in names]

@@ -28,7 +28,7 @@ from sklearn.preprocessing import StandardScaler
 from features import FEATURE_NAMES, HOST_FEATURE_NAMES, extract_features
 
 SEED = 42
-SERVED_MODEL = "host_only_gradient_boosting"
+SERVED_MODEL = "domain_only_gradient_boosting"
 
 # Sanity check outside the dataset. Legitimate URLs *with a path* never occur
 # in PhiUSIIL, so the test set cannot reveal how the model treats them.
@@ -122,7 +122,7 @@ def main() -> None:
             make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)), X_full, FEATURE_NAMES),
         "full_url_gradient_boosting": (
             HistGradientBoostingClassifier(random_state=SEED), X_full, FEATURE_NAMES),
-        "host_only_gradient_boosting": (
+        "domain_only_gradient_boosting": (
             HistGradientBoostingClassifier(random_state=SEED), X_host, HOST_FEATURE_NAMES),
     }
     results, fitted = {}, {}
